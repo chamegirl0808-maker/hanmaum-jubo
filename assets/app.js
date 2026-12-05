@@ -17,6 +17,16 @@
   };
   document.head.appendChild(s);
 
+  function visionTagline(v) {
+    var explicit = v && v.tagline;
+    if (explicit != null && String(explicit).trim() !== "") return String(explicit);
+    var t = String((v && v.title) || "");
+    if (t.indexOf("예배") >= 0) return "사역 보다 먼저 하나님이 찾으시는 예배자";
+    if (t.indexOf("선교") >= 0) return "예수님의 사역을 이어가는 선교사의 삶";
+    if (t.indexOf("리더") >= 0) return "기독교 세계관을 가진 실력 있는 영적 지도자";
+    if (t.indexOf("동역") >= 0 || t.indexOf("평신도") >= 0) return "목회자 중심에서 평신도 사역자와 함께";
+    return "";
+  }
   function visionPhoto(title) {
     var s = String(title || "");
     var file = "";
@@ -277,9 +287,11 @@
       '</ul><h3 class="sub">교회 비전</h3><div class="vision">' +
       (C.vision || []).map(function (v) {
         var photo = visionPhoto(v.title);
+        var tag = visionTagline(v);
         return "<article><div class=\"vshot\">" +
           (photo ? '<img class="vphoto" src="' + esc(photo) + '" alt="">' : "") +
           "<div class=\"vcap\"><h3>" + t(v.title) + '</h3><p class="verse">(' + t(v.verse) + ")</p></div></div>" +
+          (tag ? '<p class="vtag">' + t(tag) + "</p>" : "") +
           '<p class="vprog">' + t(v.desc) + "</p></article>";
       }).join("") +
       "</div></section>";

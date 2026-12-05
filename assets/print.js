@@ -221,6 +221,7 @@
     } else if (key === "time") { J.service = J.service || {}; J.service.time = val; }
     else if (key === "leader") { J.service = J.service || {}; J.service.leader = val; }
     else if (key === "praise") J.praise = val;
+    else if (key === "weeklyWord") J.weeklyWord = String(val).replace(/[ \t]+\n/g, "\n").trim();
     else if (p[0] === "head" && J.newsHeadline) J.newsHeadline[Number(p[1])] = val;
     else if (p[0] === "ord" && J.order[Number(p[1])]) {
       var o = J.order[Number(p[1])];
@@ -664,6 +665,43 @@
     while (list.length < 2) list.push(["", "", "", ""]);
     return list;
   }
+  var DEFAULT_SERVE = {
+    title: "교회를 섬기는 사람들",
+    note: "※ 교회를 섬기는 분들과 선교사역자를 위한 1.1.1 (1일,1회,1분) 중보기도 ※",
+    left: [
+      ["담임목사", "김팔옥(한글교실, 필독서운동본부)"],
+      ["아태장신대, 바타산교회", "윤건조/강선혜"],
+      ["민도로(사파/사독/바위칸/산호세)", "김재임"],
+      ["BJMP 교정 선교", "조승훈선교사"],
+      ["긴급 구제 선교", "김선주/서연희선교사"]
+    ],
+    right: [
+      ["원로목사", "전대구(경찰선교)"],
+      ["오병이어 선교회", "정영희선교사"],
+      ["건축-청소년선교", "한광희/장우인선교사"],
+      ["가나다 한글교실", "김미희선교사"],
+      ["밀알 복지재단", "안형구/박은경선교사(마노아)"]
+    ]
+  };
+  // Fixed list. data/YYYY-MM-DD.js "serve", then data/church.js "serve", can replace it.
+  function serveData(C, J) {
+    var src = (J && J.serve) || (C && C.serve) || DEFAULT_SERVE;
+    var left = src.left || [], right = src.right || [];
+    var n = Math.max(left.length, right.length);
+    var rows = [];
+    for (var i = 0; i < n; i++) rows.push([left[i] || null, right[i] || null]);
+    return { title: src.title || DEFAULT_SERVE.title, note: src.note == null ? DEFAULT_SERVE.note : src.note, rows: rows };
+  }
+  function visionTagline(v) {
+    var explicit = v && v.tagline;
+    if (explicit != null && String(explicit).trim() !== "") return String(explicit);
+    var s = String((v && v.title) || "");
+    if (s.indexOf("예배") >= 0) return "사역 보다 먼저 하나님이 찾으시는 예배자";
+    if (s.indexOf("선교") >= 0) return "예수님의 사역을 이어가는 선교사의 삶";
+    if (s.indexOf("리더") >= 0) return "기독교 세계관을 가진 실력 있는 영적 지도자";
+    if (s.indexOf("동역") >= 0 || s.indexOf("평신도") >= 0) return "목회자 중심에서 평신도 사역자와 함께";
+    return "";
+  }
   function render(C, J, week) {
     viewC = clone(C);
     viewJ = clone(J);
@@ -680,18 +718,15 @@
       ((J.season || editing) ? '<span class="sep">·</span>' + E("season", J.season || "") : "") + "</div>" +
       '<div class="tag">' + E("ch.slogan", C.slogan) + "</div>" +
       '<div class="name">' + E("ch.name", C.name) + "</div>" +
+      '<div class="contact"><span>전화 ' + E("ch.tel", C.tel) + "</span><span>이메일 " + E("ch.email", C.email) + "</span></div>" +
       '<div class="rule"><i></i><b></b><i></i></div>' +
       '<div class="logo-wrap"><img src="' + esc(logoSrc(C.logo)) + '" alt=""></div>' +
       '<div class="confess">' +
       (C.motto || []).map(function (m, i) {
         return (i ? "<br>" : "") + E("ch.motto." + i + ".0", m[0]) + "<em>" + E("ch.motto." + i + ".1", m[1]) + "</em>" + E("ch.motto." + i + ".2", m[2]);
       }).join("") + "</div>" +
-      '<div class="info"><div class="r1">' +
-      (C.pastors || []).map(function (p, i) {
-        return (i ? '<span class="sep">·</span>' : "") + E("ch.pastor." + i + ".0", p[0]) + " " + E("ch.pastor." + i + ".1", p[1]);
-      }).join("") + "</div>" +
-      '<div class="r2">전화 ' + E("ch.tel", C.tel) + '<span class="sep">·</span>이메일 ' + E("ch.email", C.email) + "</div>" +
-      '<div class="r3">' + E("ch.addr", (C.address || []).join(" ")) + "</div></div>" +
+      '<div class="word"><div class="wt"><span class="dot"></span>금주의 말씀</div>' +
+      '<div class="wb">' + E("weeklyWord", J.weeklyWord) + "</div></div>" +
       "</div></section>";
 
     var orderHtml = groupOrder(J.order).map(function (g) {
@@ -750,24 +785,57 @@
         esc(punct) + "</span>";
     }
     var altar = null;
-    (J.offerings || []).forEach(function (o, i) { if (o[0] === "강단장식") altar = { o: o, i: i }; });
+    var oby = null;
+    (J.offerings || []).forEach(function (o, i) {
+      if (o[0] === "강단장식") altar = { o: o, i: i };
+      if (o[0] === "오병이어") oby = { o: o, i: i };
+    });
+    // Rows with no names are left out of the print. While editing they stay (not printed) so they can be filled in.
+    function offerRow(cls, inner, empty) {
+      return '<div class="o' + cls + (empty && editing ? " o-empty no-print" : "") + '">' + inner + "</div>";
+    }
+    function offerLine(o, i) {
+      return '<span class="l"><span class="ast">*</span>' + E("off." + i + ".0", o[0]) +
+        ' :</span><span class="v">' + nameField("off." + i + ".1", o[1]) + "</span>";
+    }
     var offerHtml = (J.offerings || []).map(function (o, i) {
-      if (altar && i === altar.i) return "";
-      if (altar && o[0] === "오병이어") {
+      var empty = blank(o[1]);
+      if (altar && oby && i === altar.i) return "";
+      if (altar && oby && i === oby.i) {
+        var obEmpty = blank(oby.o[1]);
+        var alEmpty = blank(altar.o[1]);
+        if (obEmpty && alEmpty) return editing ? offerRow("", offerLine(o, i), true) : "";
+        if (alEmpty && !editing) return offerRow("", offerLine(o, i), false);
+        if (obEmpty && !editing) return offerRow("", offerLine(altar.o, altar.i), false);
         return '<div class="o o-pair"><span class="l"><span class="ast">*</span>' + E("off." + i + ".0", o[0]) +
           ' :</span><span class="v">' + nameField("off." + i + ".1", o[1]) +
           '</span><span class="alt"><span class="al"><b>' + E("off." + altar.i + ".0", altar.o[0]) +
           "</b> :</span> " + nameField("off." + altar.i + ".1", altar.o[1]) + "</span></div>";
       }
-      return '<div class="o"><span class="l"><span class="ast">*</span>' + E("off." + i + ".0", o[0]) +
-        ' :</span><span class="v">' + nameField("off." + i + ".1", o[1]) + "</span></div>";
+      if (empty && !editing) return "";
+      return offerRow("", offerLine(o, i), empty);
     }).join("");
     if (J.youth && J.youth.length) {
-      offerHtml += '<div class="o"><span class="l"><span class="ast">*</span>청소년부 :</span><span class="v">' +
-        J.youth.map(function (y, i) {
-          return E("youth." + i + ".0", y[0]) + " : " + nameField("youth." + i + ".1", y[1]);
-        }).join("<br>") + "</span></div>";
+      var youthItems = [];
+      J.youth.forEach(function (y, i) {
+        if (blank(y[1]) && !editing) return;
+        youthItems.push('<span class="yi">' + E("youth." + i + ".0", y[0]) + " : " + nameField("youth." + i + ".1", y[1]) + "</span>");
+      });
+      if (youthItems.length) {
+        offerHtml += '<div class="o o-youth"><span class="l"><span class="ast">*</span>청소년부 :</span><span class="v">' +
+          youthItems.join('<span class="ys"> / </span>') + "</span></div>";
+      }
     }
+
+    var serve = serveData(C, J);
+    var serveHtml = '<div class="card serve"><div class="boxhead"><span class="pill"><span class="dot"></span>' + esc(serve.title) + "</span></div>" +
+      (serve.note ? '<p class="snote">' + esc(serve.note) + "</p>" : "") +
+      '<div class="sgrid">' +
+      serve.rows.map(function (pair) {
+        return pair.map(function (it) {
+          return '<div class="si">' + (it ? "<b>" + esc(it[0]) + ":</b> " + esc(it[1]) : "") + "</div>";
+        }).join("");
+      }).join("") + "</div></div>";
 
     var page3 =
       '<section class="sheet p3"><span class="folio">3</span><div class="inner">' +
@@ -804,7 +872,7 @@
       (editing ? '<div class="nf-add no-print"><button type="button" class="addline" data-add="newc">+ 줄 추가</button></div>' : "") +
       "</div>" +
       '<div class="card offer"><div class="boxhead"><span class="pill"><span class="dot"></span>지난 주 헌금자 명단</span></div>' +
-      offerHtml + "</div></div></section>";
+      offerHtml + "</div>" + serveHtml + "</div></section>";
 
     var page4 =
       '<section class="sheet p4"><span class="folio">4</span><div class="inner">' +
@@ -812,11 +880,13 @@
       '<div class="vis">' +
       (C.vision || []).map(function (v, i) {
         var photo = visionPhoto(v.title);
+        var tag = visionTagline(v);
         return '<div class="card v"><div class="vshot">' +
           (photo ? '<img class="vphoto" src="' + esc(photo) + '" alt="">' : "") +
           '<div class="vcap"><div class="ttl">' + E("ch.vis." + i + ".title", v.title) +
           '</div><span class="ref">(' + E("ch.vis." + i + ".verse", v.verse) + ")</span></div></div>" +
-          '<div class="vbody"><div class="sub">' + E("ch.vis." + i + ".desc", v.desc) + "</div></div></div>";
+          '<div class="vbody">' + (tag || editing ? '<div class="vtag">' + E("ch.vis." + i + ".tagline", tag) + "</div>" : "") +
+          '<div class="sub">' + E("ch.vis." + i + ".desc", v.desc) + "</div></div></div>";
       }).join("") + "</div>" +
       '<div class="meet">' +
       (C.weekday || []).map(function (w, i) {
@@ -839,6 +909,17 @@
     document.getElementById("book").innerHTML = cover + page2 + page3 + page4;
     applyMode();
     if (editing) fitWidth();
+    fitPage3();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPage3);
+  }
+  // Page 3 grows when 새가족 or more 헌금 rows are filled in. Use the tighter spacing before anything gets cut off.
+  function fitPage3() {
+    if (editing) return;
+    var sheet = document.querySelector(".sheet.p3");
+    var inner = sheet && sheet.querySelector(".inner");
+    if (!inner) return;
+    sheet.classList.remove("tight");
+    if (inner.scrollHeight > inner.clientHeight + 1) sheet.classList.add("tight");
   }
 
   function buildEditbar(weekId) {
@@ -939,6 +1020,7 @@
     viewJ.date = p.dot;
     viewJ.month = String(p.m);
     viewJ.issue = bumpIssue(viewJ.issue, next);
+    viewJ.weeklyWord = "";
     ensureWeekOption(next);
     render(viewC, viewJ, next);
     scheduleSave();
@@ -1233,7 +1315,7 @@
     var el = e.target.closest && e.target.closest(".ed");
     if (!el) return;
     var key = el.getAttribute("data-k") || "";
-    var multi = key.indexOf("news.") === 0 || key === "praise" || key === "ch.addr" || key === "ch.invite";
+    var multi = key.indexOf("news.") === 0 || key === "praise" || key === "weeklyWord" || key === "ch.addr" || key === "ch.invite";
     if (!multi) e.preventDefault();
   });
   document.addEventListener("focusin", function (e) {

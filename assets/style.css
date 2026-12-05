@@ -296,7 +296,8 @@ mark.ph {
 }
 .vision h3 { margin: 0; padding: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
 .vision .verse { margin: 3px 0 0; font-family: var(--serif); color: #fff; font-size: 13px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
-.vision .vprog { margin: 10px 14px 0; color: var(--soft); }
+.vision .vtag { margin: 8px 14px 0; font-size: 14px; color: var(--ink); line-height: 1.4; }
+.vision .vprog { margin: 4px 14px 0; color: var(--soft); }
 
 .addr { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
 .map-btn {

@@ -7,6 +7,7 @@
   var saveTimer = null;
   var headlineOriginal = [];
   var headlineOriginalText = "";
+  var keepServe = null;
 
   var q = new URLSearchParams(location.search);
   var weeks = (window.JUBO_WEEKS || []).slice();
@@ -214,6 +215,7 @@
     J.service = { time: $("f-time").value, leader: $("f-leader").value };
     Object.assign(J, {
       praise: $("f-praise").value,
+      weeklyWord: $("f-weekly").value.replace(/[ \t]+\n/g, "\n").trim(),
       order: order,
       newsHeadline: headline,
       prayers: readLines("prayer-list"),
@@ -224,6 +226,7 @@
       offerings: readMoney("offer-list"),
       youth: readMoney("youth-list")
     });
+    if (keepServe) J.serve = keepServe;
     return J;
   }
 
@@ -265,6 +268,8 @@
     $("f-time").value = (J.service && J.service.time) || "";
     $("f-leader").value = (J.service && J.service.leader) || "";
     $("f-praise").value = J.praise || "";
+    $("f-weekly").value = J.weeklyWord || "";
+    keepServe = J.serve || null;
     $("f-headline").value = headlineOriginalText;
     var sermon = null, reading = null;
     (J.order || []).forEach(function (o) {
@@ -339,7 +344,8 @@
       '<label>설교 제목<input id="f-title"></label>' +
       '<label>성경 본문<input id="f-scripture"></label>' +
       '<label>설교자<input id="f-preacher"></label>' +
-      '<label>찬양<textarea id="f-praise"></textarea></label></section>' +
+      '<label>찬양<textarea id="f-praise"></textarea></label>' +
+      '<label>금주의 말씀 (1면 아래 칸에 나옵니다)<textarea id="f-weekly" rows="6"></textarea></label></section>' +
       '<section class="card"><h2>예배 순서</h2><div id="order-list"></div>' +
       '<div class="add-row"><button type="button" id="add-item">순서 추가</button><button type="button" id="add-section">구간 추가</button></div></section>' +
       '<section class="card"><h2>소식과 기도</h2>' +
@@ -461,6 +467,7 @@
     J.month = String(parts(next).m);
     J.issue = bumpIssue(J.issue, next);
     delete J.season;
+    J.weeklyWord = "";
     J.order.forEach(function (o) {
       if (o.name === "설교") { o.mid = ""; o.by = ""; }
       if (o.name === "성경봉독") o.mid = "";
