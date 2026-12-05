@@ -794,9 +794,11 @@
     function offerRow(cls, inner, empty) {
       return '<div class="o' + cls + (empty && editing ? " o-empty no-print" : "") + '">' + inner + "</div>";
     }
+    // A label written in brackets, like "(생일)", is a sub-line of the row above: indented, no asterisk.
+    function isSub(o) { return /^\s*\(/.test(o[0] || ""); }
     function offerLine(o, i) {
-      return '<span class="l"><span class="ast">*</span>' + E("off." + i + ".0", o[0]) +
-        ' :</span><span class="v">' + nameField("off." + i + ".1", o[1]) + "</span>";
+      return '<span class="l">' + (isSub(o) ? "" : '<span class="ast">*</span>') + E("off." + i + ".0", o[0]) +
+        (isSub(o) ? "" : " :") + '</span><span class="v">' + nameField("off." + i + ".1", o[1]) + "</span>";
     }
     var offerHtml = (J.offerings || []).map(function (o, i) {
       var empty = blank(o[1]);
@@ -813,7 +815,7 @@
           "</b> :</span> " + nameField("off." + altar.i + ".1", altar.o[1]) + "</span></div>";
       }
       if (empty && !editing) return "";
-      return offerRow("", offerLine(o, i), empty);
+      return offerRow(isSub(o) ? " o-sub" : "", offerLine(o, i), empty);
     }).join("");
     if (J.youth && J.youth.length) {
       var youthItems = [];
