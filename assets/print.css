@@ -501,6 +501,7 @@ body.editing .p3 .offer .o, .p3.tight .offer .o { padding: 0.1mm 0; line-height:
 .offer .l .ast { color: var(--coral); font-weight: 700; margin-right: 0.6mm; }
 .offer .v, .offer .alt { min-width: 0; }
 .offer .nm { display: inline-block; white-space: nowrap; }
+.offer .o-sub .l { text-align: right; padding-right: 5.2mm; font-weight: 600; color: var(--mute); }
 .offer .o-pair { grid-template-columns: 26mm calc(50% - 27mm) minmax(0, 1fr); align-items: start; }
 .offer .alt .al { white-space: nowrap; }
 .offer .alt b { color: var(--navy); font-weight: 700; }
